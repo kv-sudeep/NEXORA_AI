@@ -101,7 +101,7 @@ class DriveIndexer:
             ("Downloads", home / "Downloads"),
             ("Music", home / "Music"),
             ("Pictures", home / "Pictures"),
-            ("Workspace Media", Path("D:/JARVIS_ASSIS"))
+            ("Workspace Media", Path("D:/NEXORA_AI"))
         ]
         for name, folder in quick_folders:
             if folder.exists():

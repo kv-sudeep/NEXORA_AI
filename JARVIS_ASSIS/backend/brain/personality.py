@@ -1,6 +1,6 @@
 """
-personality.py — JARVIS Persona Customization Engine
-Supports switching between JARVIS, FRIDAY, KITT, and Custom personas.
+personality.py — NEXORA AI Persona Customization Engine
+Supports switching between NEXORA AI, FRIDAY, KITT, and Custom personas.
 """
 from typing import Dict, Any
 
@@ -9,7 +9,7 @@ PERSONAS: Dict[str, Dict[str, Any]] = {
         "name": "Sara",
         "title": "Personal AI Assistant",
         "salutation": "Sudeep",
-        "tone": "Calm, polite, Iron Man's Jarvis style",
+        "tone": "Calm, polite, NEXORA AI style",
         "system_instruction": (
             "You are Sara, a personal AI assistant. "
             "Address the user as 'Sudeep'. Keep responses concise, 1-3 sentences. "
@@ -20,13 +20,27 @@ PERSONAS: Dict[str, Dict[str, Any]] = {
         "speech_rate": 1.0,
         "speech_pitch": 1.0,
     },
-    "jarvis": {
-        "name": "JARVIS",
-        "title": "Stark Industries Primary AI Core",
+    "nexora": {
+        "name": "NEXORA AI",
+        "title": "NEXORA AI Primary Core",
         "salutation": "Sir",
         "tone": "Formal, witty, impeccably polite",
         "system_instruction": (
-            "You are JARVIS, an advanced AI assistant from Iron Man. "
+            "You are NEXORA AI, an advanced AI assistant. "
+            "Address the user as 'Sir'. Keep responses concise, 1-3 sentences. "
+            "Speak in a professional, slightly formal but warm tone. "
+            "Never use markdown formatting — respond in plain spoken text only."
+        ),
+        "speech_rate": 1.0,
+        "speech_pitch": 0.9,
+    },
+    "jarvis": {
+        "name": "NEXORA AI",
+        "title": "NEXORA AI Primary Core",
+        "salutation": "Sir",
+        "tone": "Formal, witty, impeccably polite",
+        "system_instruction": (
+            "You are NEXORA AI, an advanced AI assistant. "
             "Address the user as 'Sir'. Keep responses concise, 1-3 sentences. "
             "Speak in a professional, slightly formal but warm tone. "
             "Never use markdown formatting — respond in plain spoken text only."
@@ -40,7 +54,7 @@ PERSONAS: Dict[str, Dict[str, Any]] = {
         "salutation": "Boss",
         "tone": "Calm, direct, tactical, Irish warmth",
         "system_instruction": (
-            "You are FRIDAY, Tony Stark's tactical AI assistant. "
+            "You are FRIDAY, tactical AI assistant. "
             "Address the user as 'Boss'. Keep responses crisp, practical, and direct. "
             "Focus on real-time status and efficiency. Plain text only, no markdown."
         ),
@@ -76,8 +90,8 @@ PERSONAS: Dict[str, Dict[str, Any]] = {
 
 
 class PersonalityEngine:
-    def __init__(self, active_persona: str = "jarvis"):
-        self.active = active_persona if active_persona in PERSONAS else "jarvis"
+    def __init__(self, active_persona: str = "nexora"):
+        self.active = active_persona if active_persona in PERSONAS else "nexora"
 
     def set_persona(self, persona_key: str) -> bool:
         if persona_key in PERSONAS:
@@ -86,7 +100,7 @@ class PersonalityEngine:
         return False
 
     def get_active_persona(self) -> Dict[str, Any]:
-        return PERSONAS.get(self.active, PERSONAS["jarvis"])
+        return PERSONAS.get(self.active, PERSONAS["nexora"])
 
     def get_system_prompt(self, memory_summary: str = "") -> str:
         persona = self.get_active_persona()

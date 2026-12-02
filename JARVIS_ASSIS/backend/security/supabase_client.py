@@ -1,5 +1,5 @@
 """
-supabase_client.py — JARVIS Lovable Cloud bridge.
+supabase_client.py — NEXORA AI Lovable Cloud bridge.
 
 Provides a singleton service-role Supabase client so the Python backend can
 mirror local auth events into the shared cloud database used by the Lovable
@@ -7,7 +7,7 @@ web HUD.
 
 Behavior is designed to be fail-soft: if cloud sync is disabled or the
 service-role key is missing, helpers return None and callers continue to
-operate purely on the local machine. JARVIS must always work offline.
+operate purely on the local machine. NEXORA AI must always work offline.
 """
 from __future__ import annotations
 

@@ -7,12 +7,13 @@ import { useEffect, useState } from "react";
 import { HudShell, HudPanel, HudButton } from "@/components/jarvis/HudShell";
 import { useJarvisSession } from "@/hooks/use-jarvis-session";
 import { getDashboardData, resolveIntruderEvent, liftLockdown } from "@/lib/jarvis/auth.functions";
+import { fetchSecurityMonitoring, type SecurityMonitoringData } from "@/lib/auth_api";
 
 export const Route = createFileRoute("/security")({
   component: SecurityDashboard,
   head: () => ({
     meta: [
-      { title: "JARVIS — Security Command" },
+      { title: "NEXORA AI — Security Command" },
       { name: "description", content: "Owner security dashboard: sessions, audit log, intruder events." },
     ],
   }),
@@ -24,11 +25,16 @@ function SecurityDashboard() {
   const { user, loading, signOut } = useJarvisSession();
   const navigate = useNavigate();
   const [data, setData] = useState<DashData | null>(null);
+  const [secData, setSecData] = useState<SecurityMonitoringData | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = async () => {
-    const d = await getDashboardData();
+    const [d, s] = await Promise.all([
+      getDashboardData(),
+      fetchSecurityMonitoring().catch(() => null),
+    ]);
     setData(d);
+    setSecData(s);
   };
 
   useEffect(() => {
@@ -42,7 +48,7 @@ function SecurityDashboard() {
 
   if (!data || !data.owner) {
     return (
-      <HudShell label="◣ JARVIS · SECURITY COMMAND ◢">
+      <HudShell label="◣ NEXORA AI · SECURITY COMMAND ◢">
         <main className="relative z-10 flex min-h-screen items-center justify-center">
           <HudPanel title="LOADING">
             <div className="text-hud-cyan/70 text-sm">Acquiring telemetry…</div>
@@ -56,7 +62,7 @@ function SecurityDashboard() {
   const isLocked = owner.account_status === "lockdown";
 
   return (
-    <HudShell label="◣ JARVIS · SECURITY COMMAND ◢">
+    <HudShell label="◣ NEXORA AI · SECURITY COMMAND ◢">
       <main className="relative z-10 px-6 py-16 max-w-7xl mx-auto space-y-4">
         {/* Top owner bar */}
         <div className="flex items-center justify-between">
@@ -73,7 +79,7 @@ function SecurityDashboard() {
           </div>
           <div className="flex gap-2">
             <Link to="/">
-              <HudButton variant="ghost">‹ JARVIS HUD</HudButton>
+              <HudButton variant="ghost">‹ NEXORA AI HUD</HudButton>
             </Link>
             <HudButton variant="ghost" onClick={signOut}>SIGN OUT</HudButton>
           </div>
@@ -108,6 +114,67 @@ function SecurityDashboard() {
           <Stat label="LOCKDOWNS" value={owner.lockdown_triggered_count} accent="red" />
           <Stat label="INTRUDERS CAUGHT" value={owner.total_intruders_caught} accent="red" />
         </div>
+
+        {/* Temporal Authentication & Email Alert Telemetry */}
+        <HudPanel
+          title="TEMPORAL AUTHENTICATION & SECURITY ALERTS TELEMETRY"
+          glow={secData?.intruder_locked ? "red" : secData?.last_alert_delivery?.status === "sent" ? "orange" : "cyan"}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 text-[11px] tracking-wider">
+            <div className="border border-hud-cyan/20 rounded p-3 bg-hud-cyan/5">
+              <div className="text-hud-cyan/50 text-[10px] uppercase">Dynamic Time Auth (DDHHMM)</div>
+              <div className="text-sm font-display mt-1 text-hud-green flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-hud-green animate-pulse" />
+                {secData?.time_password_enabled !== false ? "ACTIVE & ENFORCED" : "DISABLED"}
+              </div>
+              <div className="text-hud-cyan/40 text-[9px] mt-1">
+                TIMEZONE: {secData?.app_timezone || "Asia/Kolkata"} · 1-MIN ROTATION
+              </div>
+            </div>
+
+            <div className="border border-hud-cyan/20 rounded p-3 bg-hud-cyan/5">
+              <div className="text-hud-cyan/50 text-[10px] uppercase">Alert Email Dispatcher</div>
+              <div className="text-sm font-display mt-1 text-hud-cyan">
+                {secData?.last_alert_delivery?.status ? secData.last_alert_delivery.status.toUpperCase() : "ARMED (STANDBY)"}
+              </div>
+              <div className="text-hud-cyan/40 text-[9px] mt-1 truncate">
+                DEST: {secData?.last_alert_delivery?.recipient || "sudeep.kv.deep@gmail.com"}
+              </div>
+            </div>
+
+            <div className="border border-hud-cyan/20 rounded p-3 bg-hud-cyan/5">
+              <div className="text-hud-cyan/50 text-[10px] uppercase">Failed Time Attempts / Lockout</div>
+              <div className={`text-sm font-display mt-1 ${secData?.intruder_locked ? "text-red-400" : "text-hud-cyan"}`}>
+                {secData?.failed_attempts ?? 0} / {secData?.max_attempts ?? 3} USED
+              </div>
+              <div className="text-hud-cyan/40 text-[9px] mt-1">
+                PROTOCOL: {secData?.intruder_locked ? "LOCKDOWN ENGAGED" : "NOMINAL"}
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-hud-cyan/15 pt-3">
+            <div className="text-[10px] font-display tracking-widest text-hud-cyan/60 mb-2">
+              RECENT TEMPORAL AUTH INCIDENTS
+            </div>
+            {(!secData?.recent_failed_attempts || secData.recent_failed_attempts.length === 0) ? (
+              <div className="text-hud-cyan/40 text-[11px] py-1">No failed time-password attempts detected.</div>
+            ) : (
+              <div className="space-y-1.5 max-h-48 overflow-y-auto text-[11px] font-mono">
+                {secData.recent_failed_attempts.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center border-b border-hud-cyan/10 pb-1">
+                    <span className="text-red-400">
+                      IP: {item.ip_address} · {item.reason}
+                    </span>
+                    <span className="text-hud-cyan/50 text-[10px]">
+                      {new Date(item.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </HudPanel>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <HudPanel title={`OPEN INTRUSIONS · ${openIntrusions.length}`} glow={openIntrusions.length > 0 ? "red" : "cyan"}>

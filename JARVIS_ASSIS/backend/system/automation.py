@@ -1,5 +1,5 @@
 """
-automation.py — JARVIS Automation Engine
+automation.py — NEXORA AI Automation Engine
 Routines, Gestures, Auto-Reply, Spam Detection, Emergency SOS, Location Sharing
 """
 import json
@@ -43,7 +43,7 @@ def _load_auto_replies() -> dict:
         except Exception:
             pass
     return {
-        "busy": "I am currently busy. JARVIS will respond on my behalf shortly.",
+        "busy": "I am currently busy. NEXORA AI will respond on my behalf shortly.",
         "away": "I am away right now. I will get back to you soon.",
         "default": "Thank you for your message. I will respond shortly.",
     }
@@ -192,7 +192,7 @@ def emergency_sos(phone: str = "", message: str = "") -> dict:
             auth_token  = os.getenv("TWILIO_AUTH_TOKEN", "")
             from_number = os.getenv("TWILIO_FROM", "")
             if account_sid and auth_token and from_number:
-                sos_msg = message or "EMERGENCY SOS — JARVIS has been activated. This device has been locked."
+                sos_msg = message or "EMERGENCY SOS — NEXORA AI has been activated. This device has been locked."
                 client = Client(account_sid, auth_token)
                 client.messages.create(body=sos_msg, from_=from_number, to=phone)
                 results["sms"] = f"SOS SMS sent to {phone}"
@@ -227,7 +227,7 @@ def share_location() -> dict:
 _gesture_map: dict = {}
 
 def set_gesture(gesture_name: str, command: str) -> dict:
-    """Map a gesture name to a JARVIS command string."""
+    """Map a gesture name to a NEXORA AI command string."""
     _gesture_map[gesture_name.lower()] = command
     return {"success": True, "gesture": gesture_name, "command": command}
 

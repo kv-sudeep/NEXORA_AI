@@ -38,8 +38,8 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
   head: () => ({
     meta: [
-      { title: "JARVIS — Owner Authentication" },
-      { name: "description", content: "Multi-factor authentication gate for the JARVIS interface." },
+      { title: "NEXORA AI — Owner Authentication" },
+      { name: "description", content: "Multi-factor authentication gate for the NEXORA AI interface." },
     ],
   }),
 });
@@ -70,7 +70,7 @@ function AuthPage() {
   }, [user, loading]);
 
   return (
-    <HudShell label="◣ J.A.R.V.I.S · OWNER AUTHENTICATION GATE ◢">
+    <HudShell label="◣ NEXORA AI · AUTHENTICATION GATE ◢">
       <main className="relative z-10 flex min-h-screen items-center justify-center px-4 py-20">
         <div className="w-full max-w-md">
           {!user && (mode === "signin" || mode === "signup") && (
@@ -171,7 +171,7 @@ function SignInForm({
           </HudButton>
         </div>
         <div className="text-[10px] tracking-wider text-hud-cyan/40 leading-relaxed pt-3 border-t border-hud-cyan/10">
-          JARVIS is single-owner. Only the first registered identity becomes the owner.
+          NEXORA AI is single-owner. Only the first registered identity becomes the owner.
         </div>
       </div>
     </HudPanel>
@@ -416,7 +416,7 @@ function SetupWizard({ onDone }: { onDone: () => Promise<void> }) {
           </HudButton>
         ) : (
           <HudButton onClick={finalize} disabled={busy}>
-            {busy ? "FINALIZING..." : "ACTIVATE JARVIS"}
+            {busy ? "FINALIZING..." : "ACTIVATE NEXORA AI"}
           </HudButton>
         )}
       </div>
@@ -659,7 +659,7 @@ function LoginFlow({ onAuthed }: { onAuthed: () => void }) {
           )}
           {stage === "done" && (
             <HudButton onClick={completeLogin} disabled={busy}>
-              {busy ? "..." : "ENTER JARVIS ›"}
+              {busy ? "..." : "ENTER NEXORA AI ›"}
             </HudButton>
           )}
         </div>

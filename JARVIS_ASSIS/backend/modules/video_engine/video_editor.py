@@ -1,5 +1,5 @@
 """
-VideoEditor — High-level video editing interface for JARVIS
+VideoEditor — High-level video editing interface for NEXORA AI
 Provides intelligent editing operations with natural language understanding
 """
 import logging
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 class VideoEditor:
-    """High-level video editing operations for JARVIS"""
+    """High-level video editing operations for NEXORA AI"""
 
     def __init__(self, work_dir: Optional[str] = None):
         self.work_dir = Path(work_dir or tempfile.gettempdir()) / "jarvis_edits"

@@ -1,5 +1,5 @@
 """
-wellbeing.py — JARVIS Digital Wellbeing & App Control
+wellbeing.py — NEXORA AI Digital Wellbeing & App Control
 App timers, locking, usage tracking, digital wellbeing reports, notifications
 """
 import json
@@ -198,7 +198,7 @@ $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateCont
 $template.SelectSingleNode('//text[@id=1]').InnerText = '{title[:50]}'
 $template.SelectSingleNode('//text[@id=2]').InnerText = '{message[:100]}'
 $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('JARVIS').Show($toast)
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('NEXORA AI').Show($toast)
 """
             import subprocess
             subprocess.run(["powershell", "-Command", script], capture_output=True, timeout=5)
@@ -211,10 +211,10 @@ def clear_all_notifications() -> dict:
     try:
         script = """
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.UI.Notifications.ToastNotificationManager]::History.Clear('JARVIS')
+[Windows.UI.Notifications.ToastNotificationManager]::History.Clear('NEXORA AI')
 """
         import subprocess
         subprocess.run(["powershell", "-Command", script], capture_output=True, timeout=5)
-        return {"success": True, "message": "All JARVIS notifications cleared"}
+        return {"success": True, "message": "All NEXORA AI notifications cleared"}
     except Exception as e:
         return {"success": False, "message": str(e)}

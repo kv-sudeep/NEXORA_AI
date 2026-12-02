@@ -1,5 +1,5 @@
 """
-hardware_controls.py — JARVIS Windows Hardware Control Layer
+hardware_controls.py — NEXORA AI Windows Hardware Control Layer
 Brightness, Volume, Wi-Fi, Bluetooth, Hotspot, Airplane Mode, Battery
 """
 import subprocess
@@ -174,7 +174,7 @@ def bluetooth_off() -> dict:
 
 
 # ── Hotspot ───────────────────────────────────────────────────────────────────
-def hotspot_start(ssid: str = "JARVIS-Hotspot", password: str = "jarvis123") -> dict:
+def hotspot_start(ssid: str = "NEXORA-AI-Hotspot", password: str = "nexora123") -> dict:
     # Configure and start hosted network
     ok1, _ = _netsh("wlan", "set", "hostednetwork", "mode=allow",
                     f"ssid={ssid}", f"key={password}")

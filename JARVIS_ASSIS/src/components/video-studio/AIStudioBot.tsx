@@ -91,7 +91,7 @@ async function askJarvisChat(message: string, systemPrompt: string): Promise<str
     // fallback: stringify whatever we got
     return typeof data === "string" ? data : JSON.stringify(data);
   } catch (err: any) {
-    return `⚠️ Connection error: ${err?.message ?? "Could not reach JARVIS backend."}`;
+    return `⚠️ Connection error: ${err?.message ?? "Could not reach NEXORA AI backend."}`;
   }
 }
 

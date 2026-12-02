@@ -186,7 +186,7 @@ function NewsPage() {
         {/* Header */}
         <header className="mb-4">
           <div className="font-display text-sm tracking-[0.3em] text-hud-cyan">
-            ◣ NEWS INTELLIGENCE · JARVIS 2.0 ◢
+            ◣ NEWS INTELLIGENCE · NEXORA AI 2.0 ◢
           </div>
           <div className="font-display text-xs tracking-wider text-hud-green mt-1">
             LAST UPDATED: {time}

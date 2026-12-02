@@ -1,6 +1,6 @@
-# JARVIS — Module 1: Owner Authentication & Security
+# NEXORA AI — Module 1: Owner Authentication & Security
 
-> **Python Flask backend** powering the multi-factor security gate for JARVIS 2.0.
+> **Python Flask backend** powering the multi-factor security gate for NEXORA AI.
 
 ---
 
@@ -180,4 +180,4 @@ Expected output: all tests pass with mocked hardware, no real system calls.
 - **No plain-text passwords** exist anywhere on disk.
 - The `config/security.json` PIN hash is salted with YOUR machine's hardware ID — it's useless on any other machine.
 - The JWT token is stored **in-memory only** in React (module-level variable) — it vanishes when you close the tab.
-- If JARVIS detects a hardware fingerprint mismatch at boot, it logs a critical warning. You can harden this to `sys.exit(1)` for production.
+- If NEXORA AI detects a hardware fingerprint mismatch at boot, it logs a critical warning. You can harden this to `sys.exit(1)` for production.

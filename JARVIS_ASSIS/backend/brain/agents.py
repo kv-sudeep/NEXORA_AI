@@ -1,5 +1,5 @@
 """
-agents.py — JARVIS Multi-Agent Orchestrator
+agents.py — NEXORA AI Multi-Agent Orchestrator
 Coordinates specialized AI agents for autonomous multi-step task execution.
 """
 import logging

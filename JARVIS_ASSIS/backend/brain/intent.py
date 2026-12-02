@@ -1,5 +1,5 @@
 """
-intent.py — JARVIS Intent Prediction & Auto-Learning Engine
+intent.py — NEXORA AI Intent Prediction & Auto-Learning Engine
 Tracks user interactions, predicts next actions based on habits and temporal patterns.
 """
 import json

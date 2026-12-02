@@ -1,5 +1,5 @@
 """
-test_brain.py — Unit tests for JARVIS 2.0 Brain & Multi-Agent Subsystems
+test_brain.py — Unit tests for NEXORA AI Brain & Multi-Agent Subsystems
 """
 import pytest
 from brain.memory import MemoryManager
@@ -23,7 +23,7 @@ def test_memory_manager():
 def test_personality_engine():
     p = PersonalityEngine("jarvis")
     persona = p.get_active_persona()
-    assert persona["name"] == "JARVIS"
+    assert persona["name"] == "NEXORA AI"
     p.set_persona("friday")
     assert p.get_active_persona()["name"] == "FRIDAY"
 

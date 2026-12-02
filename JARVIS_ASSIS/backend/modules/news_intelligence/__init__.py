@@ -1,5 +1,5 @@
 """
-News Intelligence Module — JARVIS 2.0 News Aggregation
+News Intelligence Module — NEXORA AI News Aggregation
 """
 from .news_aggregator import NewsAggregator, news_aggregator
 

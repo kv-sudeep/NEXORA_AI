@@ -56,7 +56,7 @@ export function JarvisCore() {
           }}>
           <div className="text-center">
             <div className="font-display text-3xl font-bold tracking-[0.3em] text-foreground hud-text-glow">
-              JARVIS
+              NEXORA AI
             </div>
             <div className="mt-1 font-mono text-[10px] tracking-[0.4em] text-hud-cyan/80">
               ONLINE

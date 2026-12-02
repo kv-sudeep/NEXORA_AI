@@ -1,5 +1,5 @@
 """
-explainable.py — JARVIS Explainable AI Reasoning Trace Generator
+explainable.py — NEXORA AI Explainable AI Reasoning Trace Generator
 Formats step-by-step reasoning steps for display in the HUD diagnostic trace drawer.
 """
 from typing import Dict, List, Any

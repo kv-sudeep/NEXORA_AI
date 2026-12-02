@@ -1,5 +1,5 @@
 """
-jarvis_routes.py — JARVIS AI Brain & Command Center
+jarvis_routes.py — NEXORA AI Brain & Command Center
 Handles: voice commands, app launching, file management, messaging, AI chat
 """
 import json
@@ -475,7 +475,7 @@ def parse_command(message: str) -> dict:
     msg = raw.lower()
     
     # Strip common conversational fluff so strict triggers work reliably
-    fluff = ["jarvis ", "please ", "can you ", "could you ", "will you ", "i want to ", "i want you to ", "hey jarvis ", "ok jarvis "]
+    fluff = ["nexora ai ", "nexora ", "jarvis ", "please ", "can you ", "could you ", "will you ", "i want to ", "i want you to ", "hey nexora ", "hey jarvis ", "ok nexora ", "ok jarvis "]
     # We do multiple passes in case they say "jarvis please can you..."
     for _ in range(3):
         for f in fluff:
@@ -492,7 +492,7 @@ def parse_command(message: str) -> dict:
     now = datetime.now()
 
     # ── Greetings ──
-    greetings = ["hello", "hi", "hey", "hey jarvis", "hello jarvis", "hi jarvis", "good morning", "good evening", "good afternoon", "good night", "wake up"]
+    greetings = ["hello", "hi", "hey", "hey nexora", "hello nexora", "hi nexora", "hey jarvis", "hello jarvis", "hi jarvis", "good morning", "good evening", "good afternoon", "good night", "wake up"]
     if any(msg.startswith(g) for g in greetings):
         hour = now.hour
         if 5 <= hour < 12:
@@ -901,7 +901,7 @@ def parse_command(message: str) -> dict:
         return {"reply": random.choice(responses), "type": "courtesy"}
 
     # ── Bye / Exit ──
-    if any(x in msg for x in ["bye", "goodbye", "see you", "exit", "close jarvis", "sleep"]):
+    if any(x in msg for x in ["bye", "goodbye", "see you", "exit", "close nexora", "close jarvis", "sleep"]):
         return {
             "reply": f"Goodbye, {OWNER_NAME}. Entering standby mode. I'll be here when you need me.",
             "type": "goodbye"
@@ -922,7 +922,7 @@ def get_gemini_model(model_name: str = "gemini-flash-latest"):
             _gemini_models[model_name] = genai.GenerativeModel(
                 model_name=model_name,
                 system_instruction=(
-                    f"You are JARVIS, an advanced AI assistant from Iron Man. "
+                    f"You are NEXORA AI, an advanced AI assistant. "
                     f"Address the user as '{OWNER_NAME}'. Keep responses concise, 1-3 sentences. "
                     f"Speak in a professional, slightly formal but warm tone. "
                     f"Be helpful, intelligent, and occasionally witty. "
@@ -1512,7 +1512,7 @@ def edit_video():
             return jsonify(result)
 
         if "text" in operation or "title" in operation:
-            text = data.get("text", "JARVIS")
+            text = data.get("text", "NEXORA AI")
             position = data.get("position", "bottom")
             output_path = str(Path(video_path).parent / f"with_text_{Path(video_path).name}")
             result = ffmpeg_engine.add_text_overlay(video_path, output_path, text, position)

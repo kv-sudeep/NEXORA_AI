@@ -55,9 +55,34 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export interface AuthStatus {
   jarvis: string;
+  nexora?: string;
   setup_complete: boolean;
   failed_attempts: number;
   max_attempts: number;
+  cloud_sync?: boolean;
+  cloud_owner_bound?: boolean;
+  time_password_enabled?: boolean;
+  app_timezone?: string;
+}
+
+export interface SecurityMonitoringData {
+  time_password_enabled: boolean;
+  app_timezone: string;
+  recent_failed_attempts: Array<{
+    timestamp: string;
+    ip_address: string;
+    reason: string;
+  }>;
+  total_failed_time_passwords: number;
+  last_alert_delivery: {
+    status: string;
+    timestamp: string | null;
+    recipient: string;
+    error: string | null;
+  } | null;
+  failed_attempts: number;
+  max_attempts: number;
+  intruder_locked: boolean;
 }
 
 export interface SetupResponse {
@@ -73,7 +98,8 @@ export interface VoiceSetupResponse {
 export interface LoginResponse {
   message: string;
   token: string;
-  voice_similarity: number;
+  voice_similarity?: number;
+  auth_mode?: string;
 }
 
 export interface LoginError {
@@ -115,16 +141,32 @@ export async function enrollVoice(): Promise<VoiceSetupResponse> {
   return handleResponse<VoiceSetupResponse>(res);
 }
 
-export async function login(pin: string): Promise<LoginResponse> {
+export async function login(pin?: string, timePassword?: string): Promise<LoginResponse> {
+  const payload: Record<string, string> = {};
+  if (pin) {
+    payload.pin = pin;
+  }
+  if (timePassword) {
+    payload.time_password = timePassword;
+  }
   const res = await fetch(`${BASE_URL}/api/auth/login`, {
     method: "POST",
     headers: buildHeaders(),
-    body: JSON.stringify({ pin }),
+    body: JSON.stringify(payload),
   });
   const data = await handleResponse<LoginResponse>(res);
   // Store token in memory
   setToken(data.token);
   return data;
+}
+
+export async function loginWithTimePassword(timePassword: string): Promise<LoginResponse> {
+  return login(undefined, timePassword);
+}
+
+export async function fetchSecurityMonitoring(): Promise<SecurityMonitoringData> {
+  const res = await fetch(`${BASE_URL}/api/auth/security/monitoring`);
+  return handleResponse<SecurityMonitoringData>(res);
 }
 
 export async function fetchProtectedProfile(): Promise<{ identity: string; status: string }> {

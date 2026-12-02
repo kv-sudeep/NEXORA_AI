@@ -1,5 +1,5 @@
 """
-cloud_sync.py — Mirror local JARVIS security events into Lovable Cloud.
+cloud_sync.py — Mirror local NEXORA AI security events into Lovable Cloud.
 
 Every helper here is fail-soft: errors are logged but never raised. The local
 Flask backend must keep functioning even if the cloud is unreachable.
@@ -80,7 +80,7 @@ def log_auth_attempt(
             "threat_level": threat_level,
             "device_fingerprint": device_fingerprint,
             "ip_address": ip_address,
-            "browser_agent": f"jarvis-py/{platform.python_version()} {platform.system()}",
+            "browser_agent": f"nexora-py/{platform.python_version()} {platform.system()}",
         },
     )
 

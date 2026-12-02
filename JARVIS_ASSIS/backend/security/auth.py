@@ -1,5 +1,5 @@
 """
-auth.py — JARVIS Security Module
+auth.py — NEXORA AI Security Module
 Handles PIN hashing (SHA-256 with hardware salt) and credential validation.
 Manages failed-attempt tracking and lockout state.
 """
@@ -100,7 +100,7 @@ def set_voice_sample_path(path: str) -> None:
 def verify_hardware_fingerprint() -> bool:
     """
     Compute the current machine's fingerprint and compare it against the stored
-    one. If they differ, JARVIS refuses to start (copied to another PC).
+    one. If they differ, NEXORA AI refuses to start (copied to another PC).
     """
     config = _load_config()
     stored = config.get("hardware_fingerprint")
@@ -136,7 +136,7 @@ def verify_pin(pin: str) -> bool:
     fingerprint = config.get("hardware_fingerprint")
 
     if not stored_hash or not fingerprint:
-        raise RuntimeError("JARVIS is not set up. Call /api/auth/setup first.")
+        raise RuntimeError("NEXORA AI is not set up. Call /api/auth/setup first.")
 
     submitted_hash = hash_pin(pin, fingerprint)
 
@@ -182,6 +182,51 @@ def verify_pin(pin: str) -> bool:
             return False
 
 
+def record_failed_attempt(
+    reason: str = "time_password_mismatch",
+    attempt_type: str = "time_password",
+    ip_address: str | None = None,
+) -> int:
+    """
+    Increment shared failed attempt counter for non-PIN factors (e.g. time-based password).
+    Raises RuntimeError if MAX_ATTEMPTS threshold is reached.
+    """
+    global _failed_attempts
+    config = _load_config()
+    fingerprint = config.get("hardware_fingerprint", "unknown")
+
+    with _lock:
+        _failed_attempts += 1
+        remaining = MAX_ATTEMPTS - _failed_attempts
+        logger.warning(
+            "Authentication failed (%s: %s). Attempt %d/%d. Remaining: %d",
+            attempt_type, reason, _failed_attempts, MAX_ATTEMPTS, remaining
+        )
+        cloud_sync.log_auth_attempt(
+            attempt_type=attempt_type,
+            result="fail",
+            confidence=0,
+            failure_reason=reason,
+            attempt_number=_failed_attempts,
+            lockdown_triggered=_failed_attempts >= MAX_ATTEMPTS,
+            threat_level="4" if _failed_attempts >= MAX_ATTEMPTS else "2",
+            device_fingerprint=fingerprint[:32] if fingerprint else None,
+            ip_address=ip_address,
+        )
+        if _failed_attempts >= MAX_ATTEMPTS:
+            cloud_sync.log_intruder_event(
+                trigger_type=f"repeated_{attempt_type}_failure_local",
+                threat_level="4",
+                pin_attempts=_failed_attempts,
+                actions_taken=[{"type": "local_lockdown", "source": "python_backend"}],
+                ip_address=ip_address,
+            )
+            raise RuntimeError(
+                f"LOCKDOWN: {MAX_ATTEMPTS} failed attempts. Intruder protocol activated."
+            )
+        return _failed_attempts
+
+
 def get_failed_attempts() -> int:
     """Return current failed attempt count."""
     with _lock:
@@ -196,11 +241,11 @@ def reset_failed_attempts() -> None:
 
 
 def is_setup_complete() -> bool:
-    """Check if JARVIS has been fully configured."""
+    """Check if NEXORA AI has been fully configured."""
     config = _load_config()
     return bool(config.get("setup_complete", False))
 
 def reset_setup() -> None:
     """Clear the setup configuration to allow registering a new identity."""
     _save_config({})
-    logger.info("JARVIS credentials have been reset to factory defaults.")
+    logger.info("NEXORA AI credentials have been reset to factory defaults.")

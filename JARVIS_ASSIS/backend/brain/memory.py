@@ -1,5 +1,5 @@
 """
-memory.py — JARVIS Long-Term & Short-Term Memory Manager
+memory.py — NEXORA AI Long-Term & Short-Term Memory Manager
 Handles persistent fact storage, user preferences, and rolling conversation history.
 """
 import json
@@ -25,7 +25,7 @@ def _load_memory_data() -> Dict[str, Any]:
         "preferences": {
             "owner_name": "Sir",
             "language": "en-US",
-            "personality": "jarvis",
+            "personality": "nexora",
             "privacy_mode": False,
         },
         "history": [],
@@ -70,7 +70,7 @@ class MemoryManager:
         return False
 
     def add_conversation_turn(self, role: str, text: str, meta: Optional[Dict] = None) -> None:
-        """Add a role turn (user/jarvis) to short-term history."""
+        """Add a role turn (user/assistant) to short-term history."""
         turn = {
             "role": role,
             "text": text,

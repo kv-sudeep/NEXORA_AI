@@ -11,7 +11,7 @@
 ## 1. Backend Setup
 1. Open terminal in the project directory:
    ```powershell
-   cd d:\JARVIS_ASSIS\backend
+   cd d:\NEXORA_AI\JARVIS_ASSIS\backend
    ```
 2. Activate your virtual environment:
    ```powershell
@@ -35,7 +35,7 @@
 ## 2. Frontend Setup
 1. In the project root directory:
    ```powershell
-   cd d:\JARVIS_ASSIS
+   cd d:\NEXORA_AI\JARVIS_ASSIS
    ```
 2. Install frontend dependencies:
    ```powershell

@@ -20,8 +20,8 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "JARVIS — Stark Industries AI Interface" },
-      { name: "description", content: "JARVIS 2.0 holographic AI control interface — live diagnostics, voice recognition, and environmental telemetry." },
+      { title: "NEXORA AI — Interface" },
+      { name: "description", content: "NEXORA AI holographic AI control interface — live diagnostics, voice recognition, and environmental telemetry." },
     ],
   }),
 });
@@ -58,7 +58,7 @@ function Index() {
             ◣ STARK NETWORK · NODE 001 · SECURE LINK
           </div>
           <div className="font-display text-sm tracking-[0.5em] text-hud-cyan hud-text-glow animate-flicker">
-            STARK INDUSTRIES
+            NEXORA AI
           </div>
           <div className="flex items-center gap-3">
             <div className="font-display text-[10px] tracking-[0.4em] text-hud-cyan/70 animate-flicker">
@@ -95,7 +95,7 @@ function Index() {
               </div>
               <IronHelmet />
               <div className="mt-2 text-center">
-                <div className="font-display text-base tracking-[0.2em] text-foreground">JARVIS 2.0.0</div>
+                <div className="font-display text-base tracking-[0.2em] text-foreground">NEXORA AI 2.0.0</div>
                 <div className="text-[10px] tracking-[0.3em] text-muted-foreground">AI CORE SYSTEM</div>
               </div>
             </Panel>

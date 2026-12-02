@@ -1,5 +1,5 @@
-﻿"""
-brain/reminders.py  --  JARVIS 2.0 Smart Reminders Manager
+"""
+brain/reminders.py  --  NEXORA AI 2.0 Smart Reminders Manager
 Stores time-based reminders in data/reminders.json.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ def _save(reminders: List[Dict[str, Any]]) -> None:
 
 
 class RemindersManager:
-    """Manage JARVIS smart reminders."""
+    """Manage NEXORA AI smart reminders."""
 
     def __init__(self) -> None:
         self.reminders: List[Dict[str, Any]] = _load()

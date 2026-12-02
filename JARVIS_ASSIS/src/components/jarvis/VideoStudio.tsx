@@ -137,10 +137,10 @@ export function VideoStudio() {
     }
   }, [videoPath, analyzeVideo]);
 
-  // Send operation to JARVIS main chat system
+  // Send operation to NEXORA AI main chat system
   const sendToJarvisChat = async (opType: string, opLabel: string) => {
     try {
-      const message = `Hey JARVIS, handle ${opLabel} for video path: ${videoPath}${params.text ? ` with text "${params.text}"` : ''}${params.prompt ? ` prompt "${params.prompt}"` : ''}`;
+      const message = `Hey NEXORA AI, handle ${opLabel} for video path: ${videoPath}${params.text ? ` with text "${params.text}"` : ''}${params.prompt ? ` prompt "${params.prompt}"` : ''}`;
 
       const response = await fetch('/api/jarvis/chat', {
         method: 'POST',
@@ -151,7 +151,7 @@ export function VideoStudio() {
       const data = await response.json();
       setResult(data);
     } catch (error) {
-      setResult({ success: false, error: 'Failed to contact JARVIS chat system' });
+      setResult({ success: false, error: 'Failed to contact NEXORA AI chat system' });
     }
   };
 
@@ -241,8 +241,8 @@ export function VideoStudio() {
           locations: `Show me the current locations and GPS data`,
           news: `Get me the latest live news updates`,
           analytics: `Show me video analytics and statistics`,
-          settings: `Open JARVIS settings and configuration`,
-          chat: `Open the chat bot interface to communicate with JARVIS`
+          settings: `Open NEXORA AI settings and configuration`,
+          chat: `Open the chat bot interface to communicate with NEXORA AI`
         };
         body = { message: messages[operation] || operation };
       } else {
@@ -457,7 +457,7 @@ export function VideoStudio() {
         {/* Header */}
         <header className="mb-4 flex items-center justify-between">
           <div className="font-display text-sm tracking-[0.3em] text-hud-cyan">
-            ◣ VIDEO STUDIO · JARVIS 2.0 ◢
+            ◣ VIDEO STUDIO · NEXORA AI 2.0 ◢
           </div>
           <button
             onClick={() => setViewMode('workspace')}

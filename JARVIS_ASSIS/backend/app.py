@@ -1,5 +1,5 @@
 """
-app.py — JARVIS Flask Application Entry Point
+app.py — NEXORA AI Flask Application Entry Point
 MODULE 1: Owner Authentication & Security
 """
 import logging
@@ -22,7 +22,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     datefmt="%H:%M:%S",
 )
-logger = logging.getLogger("JARVIS")
+logger = logging.getLogger("NEXORA AI")
 
 
 def create_app() -> Flask:
@@ -67,7 +67,7 @@ def create_app() -> Flask:
     @app.get("/")
     def root():
         return jsonify({
-            "name": "JARVIS AI Interface",
+            "name": "NEXORA AI Interface",
             "module": "2 — Voice Assistant & Command Center",
             "version": "2.0.0",
             "endpoints": [
@@ -95,12 +95,12 @@ def create_app() -> Flask:
         if not verify_hardware_fingerprint():
             logger.critical(
                 "BOOT ABORTED: Hardware fingerprint mismatch. "
-                "This JARVIS installation was copied to an unauthorized machine."
+                "This NEXORA AI installation was copied to an unauthorized machine."
             )
             # In production you might raise SystemExit(1) here.
             # For development we log and continue.
 
-    logger.info("JARVIS Security Module initialized. Ready on http://127.0.0.1:5000")
+    logger.info("NEXORA AI Security Module initialized. Ready on http://127.0.0.1:5000")
     return app
 
 

@@ -299,7 +299,7 @@ function FilesPage() {
     { icon: Video, label: "Videos", path: `${USER_HOME}\\Videos` },
     { icon: Music, label: "Music", path: `${USER_HOME}\\Music` },
     { icon: Upload, label: "Downloads", path: `${USER_HOME}\\Downloads` },
-    { icon: HardDrive, label: "NEXORA Project", path: "D:\\JARVIS_ASSIS" },
+    { icon: HardDrive, label: "NEXORA Project", path: "D:\\NEXORA_AI" },
   ];
 
   return (

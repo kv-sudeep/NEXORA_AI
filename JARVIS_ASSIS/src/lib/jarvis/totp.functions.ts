@@ -14,7 +14,7 @@ export const generateTotpSecret = createServerFn({ method: "POST" })
     const otpauth = otp.generateURI({
       secret,
       label: "owner",
-      issuer: "JARVIS",
+      issuer: "NEXORA AI",
     });
     return { secret, otpauth };
   });

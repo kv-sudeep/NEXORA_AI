@@ -11,9 +11,9 @@ interface PersonalitySelectorProps {
 const PERSONA_OPTIONS = [
   {
     id: "jarvis",
-    name: "JARVIS",
-    title: "Stark Industries Core AI",
-    desc: "Formal, witty, impeccably polite, Iron Man style assistant.",
+    name: "NEXORA AI",
+    title: "NEXORA AI Primary Core",
+    desc: "Formal, witty, impeccably polite, advanced AI style assistant.",
     icon: Sparkles,
   },
   {
@@ -44,7 +44,7 @@ export function PersonalitySelector({ isOpen, onClose, activePersona, onChangePe
             <UserCheck className="h-5 w-5 text-hud-cyan animate-pulse" />
             <div>
               <h2 className="text-base tracking-[0.3em] text-foreground hud-text-glow">PERSONA MATRIX</h2>
-              <p className="text-[10px] tracking-[0.2em] text-muted-foreground">SELECT JARVIS BEHAVIORAL CORE</p>
+              <p className="text-[10px] tracking-[0.2em] text-muted-foreground">SELECT NEXORA AI BEHAVIORAL CORE</p>
             </div>
           </div>
           <button

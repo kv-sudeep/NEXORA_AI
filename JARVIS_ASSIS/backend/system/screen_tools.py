@@ -1,5 +1,5 @@
 """
-screen_tools.py — JARVIS Screen & Clipboard Tools
+screen_tools.py — NEXORA AI Screen & Clipboard Tools
 Screenshot, Screen Recording, OCR, QR Scanner, Clipboard Manager
 """
 import os
@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Optional
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-SCREENSHOTS_DIR = Path.home() / "Pictures" / "JARVIS Screenshots"
-RECORDINGS_DIR  = Path.home() / "Videos"  / "JARVIS Recordings"
+SCREENSHOTS_DIR = Path.home() / "Pictures" / "NEXORA AI Screenshots"
+RECORDINGS_DIR  = Path.home() / "Videos"  / "NEXORA AI Recordings"
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -88,7 +88,7 @@ def stop_screen_recording() -> dict:
         return {"success": False, "message": "No active screen recording"}
     try:
         _recording_proc.communicate(input=b"q", timeout=10)
-        path = "See JARVIS Recordings folder"
+        path = "See NEXORA AI Recordings folder"
         _recording_proc = None
         return {"success": True, "message": f"Recording stopped and saved. {path}"}
     except Exception as e:

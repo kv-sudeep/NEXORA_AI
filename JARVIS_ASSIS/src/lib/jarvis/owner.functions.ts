@@ -36,7 +36,7 @@ export const setupOwner = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (existing) {
-      return { error: "Owner already exists. JARVIS is single-owner.", owner_id: null };
+      return { error: "Owner already exists. NEXORA AI is single-owner.", owner_id: null };
     }
 
     const { data: inserted, error } = await supabase

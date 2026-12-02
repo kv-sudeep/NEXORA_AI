@@ -7,8 +7,8 @@ export const Route = createFileRoute("/video-editor")({
   component: VideoPageRoute,
   head: () => ({
     meta: [
-      { title: "JARVIS — Video Editing Studio" },
-      { name: "description", content: "AI-powered video editing tools for JARVIS assistant." },
+      { title: "NEXORA AI — Video Editing Studio" },
+      { name: "description", content: "AI-powered video editing tools for NEXORA AI assistant." },
     ],
   }),
 });
@@ -20,7 +20,7 @@ function VideoPageRoute() {
       <main className="relative h-screen w-screen overflow-hidden p-4">
         <header className="mb-4">
           <div className="font-display text-sm tracking-[0.3em] text-hud-cyan">
-            ◣ VIDEO EDITING STUDIO · JARVIS 2.0 ◢
+            ◣ VIDEO EDITING STUDIO · NEXORA AI 2.0 ◢
           </div>
         </header>
 

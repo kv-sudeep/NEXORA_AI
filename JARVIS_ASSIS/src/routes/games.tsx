@@ -181,7 +181,7 @@ function GamesPage() {
                           </Button>
                         </Link>
                         <Button variant="ghost" size="sm" onClick={() => {
-                          navigator.clipboard.writeText(`Jarvis Games: ${game.title}`);
+                          navigator.clipboard.writeText(`NEXORA AI Games: ${game.title}`);
                         }}>
                           <LucideShare2 className="h-3 w-3" />
                         </Button>
@@ -199,7 +199,7 @@ function GamesPage() {
           <div className="flex items-center gap-4 justify-center">
             <span>{totalPlays} games played today</span>
             <span className="text-hud-green">●</span>
-            <span>JARVIS Gaming Platform</span>
+            <span>NEXORA AI Gaming Platform</span>
           </div>
         </footer>
       </main>

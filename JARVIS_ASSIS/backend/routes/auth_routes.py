@@ -1,5 +1,5 @@
 """
-auth_routes.py — JARVIS Flask Blueprint
+auth_routes.py — NEXORA AI Flask Blueprint
 REST API endpoints for authentication and first-time setup.
 """
 import logging
@@ -18,7 +18,15 @@ from security.auth import (
     verify_pin,
     get_failed_attempts,
     reset_failed_attempts,
+    record_failed_attempt,
     MAX_ATTEMPTS,
+)
+from security.time_password import (
+    is_time_password_enabled,
+    verify_time_password,
+    handle_time_password_failure,
+    get_time_password_telemetry,
+    get_app_timezone,
 )
 from security.voice import enroll_voice, verify_voice
 from security.intruder import activate_intruder_protocol
@@ -41,12 +49,15 @@ def status():
     """Quick health/status check — returns setup state + cloud sync status."""
     cloud_ok = get_cloud_client() is not None
     return jsonify({
+        "nexora": "online",
         "jarvis": "online",
         "setup_complete": is_setup_complete(),
         "failed_attempts": get_failed_attempts(),
         "max_attempts": MAX_ATTEMPTS,
         "cloud_sync": cloud_ok,
         "cloud_owner_bound": bool(get_owner_id()),
+        "time_password_enabled": is_time_password_enabled(),
+        "app_timezone": get_app_timezone(),
     })
 
 
@@ -116,11 +127,11 @@ def setup_voice():
 
 @auth_bp.delete("/setup")
 def reset_setup_route():
-    """Factory reset the JARVIS credentials to allow a new setup."""
+    """Factory reset the NEXORA AI credentials to allow a new setup."""
     from security.auth import reset_setup
     try:
         reset_setup()
-        return jsonify({"message": "JARVIS credentials have been reset."}), 200
+        return jsonify({"message": "NEXORA AI credentials have been reset."}), 200
     except Exception as e:
         logger.error("Reset error: %s", e)
         return jsonify({"error": str(e)}), 500
@@ -131,18 +142,60 @@ def reset_setup_route():
 @auth_bp.post("/login")
 def login():
     """
-    Full authentication login.
-    Body: { "pin": "1234" }
-
-    Performs:
-      1. Hardware fingerprint check (machine validation).
-      2. PIN verification (SHA-256 hashed with hardware salt).
-      3. Voice verification (MFCC cosine similarity >= 0.95).
-      4. Returns JWT token (4-hour expiry) on success.
-      5. On 3rd failure — triggers Intruder Protocol.
+    Authentication login.
+    Supports:
+      A) Time-password-only mode (default HUD): Body { "time_password": "DDHHMM" }
+      B) Multi-factor mode (when "pin" is provided): Hardware + PIN + DDHHMM + Voice
     """
+    data = request.get_json(silent=True) or {}
+    pin  = (data.get("pin") or "").strip()
+    time_pwd = (data.get("time_password") or data.get("timePassword") or "").strip()
+    client_ip = request.remote_addr or "unknown"
+
+    # ── Mode A: Day & Time-Based Password Only (when PIN is omitted) ──
+    if not pin:
+        if not time_pwd:
+            return jsonify({
+                "error": "Time-based password (DDHHMM) is required.",
+                "code": "TIME_PASSWORD_REQUIRED",
+            }), 400
+
+        if not verify_time_password(time_pwd):
+            return _reject_invalid_time_password(client_ip)
+
+        reset_failed_attempts()
+        cloud_sync.log_auth_attempt(
+            attempt_type="time_password",
+            result="success",
+            confidence=100,
+            failure_reason=None,
+            ip_address=client_ip,
+        )
+        token = create_access_token(identity="owner")
+        cloud_session_id = cloud_sync.open_session(
+            login_method="time_password",
+            auth_score=100,
+            ip_address=client_ip,
+            jwt_token=token,
+        )
+        cloud_sync.bump_owner_login()
+        cloud_sync.log_audit(
+            event_type="LOCAL_LOGIN_SUCCESS",
+            actor="owner",
+            description="Owner authenticated via Python backend (DDHHMM time-based password).",
+            severity="info",
+        )
+        logger.info("Login successful (time-password only) — JWT issued")
+        return jsonify({
+            "message": "NEXORA AI online. Welcome, sir.",
+            "token": token,
+            "auth_mode": "time_password",
+            "cloud_session_id": cloud_session_id,
+        }), 200
+
+    # ── Mode B: Full Multi-Factor Pipeline (when PIN is supplied) ──
     if not is_setup_complete():
-        return jsonify({"error": "JARVIS not configured. Run setup first."}), 400
+        return jsonify({"error": "NEXORA AI not configured. Run setup first."}), 400
 
     # ── 1. Hardware Check ──
     if not verify_hardware_fingerprint():
@@ -150,12 +203,6 @@ def login():
             "error": "HARDWARE MISMATCH. This is not the authorized machine.",
             "code": "HARDWARE_MISMATCH",
         }), 403
-
-    data = request.get_json(silent=True) or {}
-    pin  = data.get("pin", "").strip()
-
-    if not pin:
-        return jsonify({"error": "PIN is required."}), 400
 
     # ── 2. PIN Verification ──
     try:
@@ -176,7 +223,28 @@ def login():
             "remaining_attempts": remaining,
         }), 401
 
-    # ── 3. Voice Verification ──
+    # ── 3. Time-Based Password (DDHHMM) Verification ──
+    if is_time_password_enabled():
+        time_pwd = (data.get("time_password") or data.get("timePassword") or "").strip()
+        client_ip = request.remote_addr or "unknown"
+        if not time_pwd:
+            return jsonify({
+                "error": "Time-based password (DDHHMM) is required.",
+                "code": "TIME_PASSWORD_REQUIRED",
+            }), 400
+
+        if not verify_time_password(time_pwd):
+            return _reject_invalid_time_password(client_ip)
+
+        cloud_sync.log_auth_attempt(
+            attempt_type="time_password",
+            result="success",
+            confidence=100,
+            failure_reason=None,
+            ip_address=client_ip,
+        )
+
+    # ── 4. Voice Verification ──
     from security.auth import _load_config
     config          = _load_config()
     voice_ref_path  = config.get("voice_sample_path")
@@ -221,7 +289,7 @@ def login():
 
     logger.info("Login successful — JWT issued (score=%.4f)", score)
     return jsonify({
-        "message": "JARVIS online. Welcome, sir.",
+        "message": "NEXORA AI online. Welcome, sir.",
         "token": token,
         "voice_similarity": round(score, 4),
         "cloud_session_id": cloud_session_id,
@@ -247,6 +315,24 @@ def logout():
     return jsonify({"message": "Session closed."}), 200
 
 
+# ─── Security Dashboard Telemetry ─────────────────────────────────────────────
+
+@auth_bp.get("/security/monitoring")
+def security_monitoring():
+    """
+    Telemetry endpoint for the Security Dashboard.
+    Exposes time-based auth status, recent failed attempts, IP addresses,
+    and alert delivery status WITHOUT exposing passwords or SMTP credentials.
+    """
+    telemetry = get_time_password_telemetry()
+    telemetry.update({
+        "failed_attempts": get_failed_attempts(),
+        "max_attempts": MAX_ATTEMPTS,
+        "intruder_locked": get_failed_attempts() >= MAX_ATTEMPTS,
+    })
+    return jsonify(telemetry), 200
+
+
 # ─── Protected Example ────────────────────────────────────────────────────────
 
 @auth_bp.get("/me")
@@ -258,6 +344,34 @@ def me():
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
+
+def _reject_invalid_time_password(client_ip: str):
+    """Log failure, dispatch alert email, increment attempt counter, and return 401 or 403."""
+    handle_time_password_failure(
+        client_ip=client_ip,
+        snapshots_dir=SNAPSHOTS_DIR,
+        incident_log_path=INCIDENT_LOG,
+    )
+    try:
+        record_failed_attempt(
+            reason="time_password_mismatch_or_expired",
+            attempt_type="time_password",
+            ip_address=client_ip,
+        )
+    except RuntimeError:
+        _trigger_intruder_protocol(details=f"IP={client_ip}, Reason=TimePasswordLockdown")
+        return jsonify({
+            "error": "LOCKDOWN INITIATED. Intruder protocol activated.",
+            "code": "INTRUDER_LOCKDOWN",
+        }), 403
+
+    remaining = MAX_ATTEMPTS - get_failed_attempts()
+    return jsonify({
+        "error": "Incorrect or expired time-based password.",
+        "code": "TIME_PASSWORD_INVALID",
+        "remaining_attempts": remaining,
+    }), 401
+
 
 def _trigger_intruder_protocol(details: str) -> None:
     """Fire intruder protocol in a daemon thread so the HTTP response isn't blocked."""

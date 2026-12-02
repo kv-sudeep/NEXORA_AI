@@ -58,7 +58,7 @@ export function AssistantPanel() {
       {/* Top Header Controls */}
       <div className="mb-2 flex items-center justify-between border-b border-hud-cyan/20 pb-2">
         <div className="flex items-center gap-2">
-          <span className="font-display text-[10px] tracking-[0.4em] text-hud-cyan">▸ JARVIS CORE</span>
+          <span className="font-display text-[10px] tracking-[0.4em] text-hud-cyan">▸ NEXORA AI CORE</span>
           <span
             className={`text-[9px] tracking-[0.3em] ${
               error ? "text-red-400" : isListening || isSpeaking ? "text-hud-cyan animate-flicker" : "text-muted-foreground"
@@ -97,7 +97,7 @@ export function AssistantPanel() {
           {/* Wake Word Indicator */}
           <button
             onClick={() => setWakeWordEnabled(!wakeWordEnabled)}
-            title={wakeWordEnabled ? "Wake Word Active ('Hey Jarvis')" : "Wake Word Off"}
+            title={wakeWordEnabled ? "Wake Word Active ('Hey Nexora')" : "Wake Word Off"}
             className={`flex h-6 px-1.5 text-[9px] items-center gap-1 rounded border transition-colors ${
               wakeWordEnabled
                 ? "border-hud-green bg-hud-green/10 text-hud-green shadow-[0_0_8px_var(--hud-green)]"
@@ -147,7 +147,7 @@ export function AssistantPanel() {
             className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
           >
             <div className="text-[8px] tracking-[0.3em] text-muted-foreground mb-1">
-              {msg.role === "user" ? "USER" : "JARVIS"} // {new Date(msg.timestamp).toLocaleTimeString([], { hour12: false })}
+              {msg.role === "user" ? "USER" : "NEXORA AI"} // {new Date(msg.timestamp).toLocaleTimeString([], { hour12: false })}
             </div>
             <div
               className={`max-w-[85%] rounded border p-2 text-sm tracking-wider ${

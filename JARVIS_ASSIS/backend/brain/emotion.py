@@ -1,6 +1,6 @@
 """
-emotion.py — JARVIS Emotion & Acoustic Sentiment Analyzer
-Analyzes textual sentiment, polarity, and voice acoustics to adapt JARVIS's tone.
+emotion.py — NEXORA AI Emotion & Acoustic Sentiment Analyzer
+Analyzes textual sentiment, polarity, and voice acoustics to adapt NEXORA AI's tone.
 """
 import re
 from typing import Dict, Any

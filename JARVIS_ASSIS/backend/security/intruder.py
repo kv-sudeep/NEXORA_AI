@@ -1,5 +1,5 @@
 """
-intruder.py — JARVIS Security Module
+intruder.py — NEXORA AI Security Module
 Intruder Protocol: triggered after 3 failed authentication attempts.
 
 Actions (in order):
@@ -98,7 +98,7 @@ def send_twilio_alert(snapshot_path: str | None) -> None:
         client = Client(account_sid, auth_token)
 
         body = (
-            f"🚨 JARVIS INTRUDER ALERT 🚨\n"
+            f"🚨 NEXORA AI INTRUDER ALERT 🚨\n"
             f"Time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
             f"3 failed login attempts detected.\n"
             f"Workstation has been LOCKED.\n"
@@ -132,19 +132,19 @@ def send_email_alert(snapshot_path: str | None) -> None:
     try:
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = "🚨 JARVIS SECURITY ALERT — Intruder Detected"
+        msg["Subject"] = "🚨 NEXORA AI SECURITY ALERT — Intruder Detected"
         msg["From"]    = smtp_user
         msg["To"]      = alert_email
 
         html = f"""
         <html><body style="font-family:monospace;background:#0a0f1e;color:#00f0ff;padding:24px;">
-          <h2 style="color:#ff4444;">⚠️ JARVIS INTRUDER ALERT</h2>
+          <h2 style="color:#ff4444;">⚠️ NEXORA AI INTRUDER ALERT</h2>
           <p><strong>Time:</strong> {timestamp}</p>
           <p><strong>Event:</strong> 3 consecutive failed login attempts</p>
           <p><strong>Action:</strong> Workstation locked. Display put to sleep.</p>
           <p><strong>Snapshot:</strong> {'Captured — check snapshots directory' if snapshot_path else 'Webcam not available'}</p>
           <hr style="border-color:#00f0ff33;"/>
-          <p style="color:#888;font-size:11px;">JARVIS Security System — Stark Industries</p>
+          <p style="color:#888;font-size:11px;">NEXORA AI Security System</p>
         </body></html>
         """
         msg.attach(MIMEText(html, "html"))

@@ -104,7 +104,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 type="text"
                 value={customPath}
                 onChange={(e) => setCustomPath(e.target.value)}
-                placeholder="D:\JARVIS_ASSIS"
+                placeholder="D:\NEXORA_AI"
                 className="flex-1 bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 font-mono focus:outline-none"
               />
               <button

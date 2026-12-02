@@ -1,3 +1,3 @@
 """
-brain package — JARVIS 2.0 Autonomous AI System
+brain package — NEXORA AI Autonomous System
 """

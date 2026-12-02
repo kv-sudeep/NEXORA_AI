@@ -1,5 +1,5 @@
 """
-knowledge_graph.py — JARVIS Knowledge Graph Subsystem
+knowledge_graph.py — NEXORA AI Knowledge Graph Subsystem
 Manages entities (nodes) and relations (edges) for structured knowledge lookup.
 """
 import json
@@ -17,13 +17,13 @@ def _load_kg() -> Dict[str, Any]:
             pass
     return {
         "nodes": {
-            "JARVIS": {"type": "AI Core", "status": "Online"},
+            "NEXORA AI": {"type": "AI Core", "status": "Online"},
             "Tony Stark": {"type": "Creator/Owner", "status": "Active"},
             "Stark Tower": {"type": "Location", "status": "Primary HQ"},
         },
         "edges": [
-            {"source": "JARVIS", "relation": "SERVES", "target": "Tony Stark"},
-            {"source": "JARVIS", "relation": "LOCATED_AT", "target": "Stark Tower"},
+            {"source": "NEXORA AI", "relation": "SERVES", "target": "Tony Stark"},
+            {"source": "NEXORA AI", "relation": "LOCATED_AT", "target": "Stark Tower"},
         ],
     }
 

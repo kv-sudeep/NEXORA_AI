@@ -58,7 +58,7 @@ function GamePageRoute() {
   const gameWonRef = useRef(false);
 
   useEffect(() => {
-    document.title = `${loaderData.config.title} - JARVIS Games`;
+    document.title = `${loaderData.config.title} - NEXORA AI Games`;
     const interval = setInterval(() => {
       if (gameState === 'playing') {
         elapsedRef.current += 0.1;
