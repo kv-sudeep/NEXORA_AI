@@ -13,7 +13,7 @@ import { PersonalitySelector } from "@/components/jarvis/PersonalitySelector";
 import { useClock, useLiveMetric } from "@/hooks/use-clock";
 import { useJarvisBrain } from "@/hooks/use-jarvis-brain";
 import { Button } from "@/components/ui/button";
-import { Lock } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 import { clearToken } from "@/lib/auth_api";
 
 export const Route = createFileRoute("/")({
@@ -61,6 +61,14 @@ function Index() {
             NEXORA AI
           </div>
           <div className="flex items-center gap-3">
+            <Link
+              to="/companion"
+              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded border border-hud-cyan/60 bg-hud-cyan/15 text-[10px] font-display tracking-widest text-hud-cyan hover:bg-hud-cyan/25 transition-colors shadow-[0_0_12px_var(--hud-cyan)]"
+              title="Open Real-Time 3D Desktop Companion"
+            >
+              <Sparkles className="h-3 w-3" />
+              LIVE COMPANION
+            </Link>
             <div className="font-display text-[10px] tracking-[0.4em] text-hud-cyan/70 animate-flicker">
               ENCRYPTION · AES-512 · ACTIVE ◢
             </div>

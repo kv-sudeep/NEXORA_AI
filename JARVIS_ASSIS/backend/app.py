@@ -58,10 +58,12 @@ def create_app() -> Flask:
     from routes.jarvis_routes import jarvis_bp
     from routes.video_routes import video_bp
     from routes.news_routes import news_bp
+    from routes.companion_routes import companion_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(jarvis_bp)
     app.register_blueprint(video_bp)
     app.register_blueprint(news_bp)
+    app.register_blueprint(companion_bp)
 
     # ── Root ───────────────────────────────────────────────────────────────
     @app.get("/")

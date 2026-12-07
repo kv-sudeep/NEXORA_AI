@@ -6,7 +6,10 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
+import threading
+import time
 import webbrowser
 import urllib.parse
 import urllib.request
@@ -469,31 +472,222 @@ def get_system_status() -> str:
     except ImportError:
         return f"System diagnostics require psutil. All core systems appear operational, {OWNER_NAME}."
 
+# ── Command Helpers ────────────────────────────────────────────────────────────
+
+_FLUFF_PREFIX_RE = re.compile(
+    r"^(?:(?:hey|hi|ok|okay|my)\s+)*(?:nexora\s*ai|nexora|nexsor\s*ai|nexsor|jarvis)"
+    r"|^(?:please|kindly|can\s+you|could\s+you|will\s+you|would\s+you|i\s+want\s+(?:you\s+)?to|just)\b",
+    re.IGNORECASE,
+)
+
+_COMPOUND_APP_SEPS = [
+    " and type ",
+    " then type ",
+    " type ",
+    " and write ",
+    " ad write ",
+    " then write ",
+    " to write ",
+    " write ",
+]
+
+
+def _strip_leading_fluff(raw_text: str) -> tuple[str, str]:
+    """Strip wake words and politeness prefixes while preserving original casing."""
+    raw = raw_text.strip()
+    for _ in range(5):
+        m = _FLUFF_PREFIX_RE.match(raw)
+        if not m:
+            break
+        raw = raw[m.end():].lstrip(" ,:;-").strip()
+    return raw, raw.lower()
+
+
+def _activate_app_window(app_name: str, wait_timeout: float = 5.0) -> None:
+    """Wait briefly for window creation and bring desktop app (especially Notepad) to focus."""
+    if os.name != "nt":
+        return
+    try:
+        lower = app_name.lower()
+        is_notepad = "notepad" in lower
+        if is_notepad:
+            import ctypes
+            user32 = ctypes.windll.user32
+            deadline = time.monotonic() + wait_timeout
+            hwnd = 0
+            while time.monotonic() < deadline:
+                hwnd = user32.FindWindowW("Notepad", None)
+                if hwnd:
+                    break
+                time.sleep(0.25)
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+
+        target = "Notepad" if is_notepad else app_name.strip()
+        ps_cmd = (
+            "$ws = New-Object -ComObject WScript.Shell; "
+            f"$null = $ws.AppActivate('{target.replace(chr(39), '')}')"
+        )
+        subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_cmd],
+            capture_output=True,
+            timeout=3,
+        )
+    except Exception:
+        pass
+
+
+def _deliver_text_to_app(app_name: str, text: str, delay_seconds: float = 1.0) -> None:
+    """Paste (preferred) or type text into the target desktop application."""
+    def _worker():
+        time.sleep(delay_seconds)
+        try:
+            import pyautogui
+            pyautogui.FAILSAFE = False
+            if app_name and app_name != "active":
+                _activate_app_window(app_name)
+                time.sleep(0.35)
+                if "notepad" in app_name.lower():
+                    # Open a fresh untitled tab so restored Windows 11 Notepad tabs aren't overwritten
+                    pyautogui.hotkey("ctrl", "n")
+                    time.sleep(0.35)
+            try:
+                import pyperclip
+                pyperclip.copy(text)
+                time.sleep(0.1)
+                pyautogui.hotkey("ctrl", "v")
+                return
+            except Exception:
+                pass
+            pyautogui.write(text, interval=0.015)
+        except Exception as exc:
+            print(f"Error while writing to {app_name}: {exc}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _strip_markdown_fences(text: str) -> str:
+    """Remove ```lang ... ``` wrappers if Gemini adds markdown fences."""
+    cleaned = text.strip()
+    fence_match = re.match(r"^```[a-zA-Z0-9_+-]*\s*\n(.*?)\n```$", cleaned, re.DOTALL)
+    if fence_match:
+        return fence_match.group(1).strip()
+    return cleaned
+
+
+def _offline_code_fallback(prompt: str) -> str | None:
+    """Provide clean offline code/text templates for common editor prompts when cloud is offline."""
+    p = prompt.lower()
+    if ("sum" in p or "add" in p) and ("two" in p or "2" in p) and ("c" in re.findall(r"\b[a-z]+\b", p)):
+        return (
+            "#include <stdio.h>\n\n"
+            "int main() {\n"
+            "    int num1, num2, sum;\n\n"
+            "    printf(\"Enter two numbers: \");\n"
+            "    scanf(\"%d %d\", &num1, &num2);\n\n"
+            "    sum = num1 + num2;\n\n"
+            "    printf(\"Sum = %d\\n\", sum);\n"
+            "    return 0;\n"
+            "}\n"
+        )
+    if "hello world" in p and ("c" in re.findall(r"\b[a-z]+\b", p)):
+        return (
+            "#include <stdio.h>\n\n"
+            "int main() {\n"
+            "    printf(\"Hello, World!\\n\");\n"
+            "    return 0;\n"
+            "}\n"
+        )
+    return None
+
+
+def generate_editor_content(prompt: str) -> tuple[str | None, str | None]:
+    """
+    Generate clean plain-text code/content for pasting into an editor (like Notepad).
+    Returns (content, error_message). Never returns conversational error messages as content.
+    """
+    editor_system_prompt = (
+        "You generate clean code or plain text to be pasted directly into a text editor such as Notepad. "
+        "Output ONLY the exact requested code or text with proper formatting and newlines. "
+        "Do NOT wrap your output in markdown code fences (```) and do NOT add explanations or commentary."
+    )
+    generated = _call_gemini_rest(f"Write {prompt}.", system_instruction=editor_system_prompt, timeout=12)
+    if generated:
+        return _strip_markdown_fences(generated), None
+
+    fallback = _offline_code_fallback(prompt)
+    if fallback:
+        return fallback, None
+
+    return None, f"I couldn't reach the AI generator to write '{prompt}', {OWNER_NAME}."
+
+
+def _handle_compound_app_command(raw: str, msg: str) -> dict | None:
+    """Handle commands like 'open notepad and write the sum of two numbers program in c'."""
+    open_prefixes = ["open ", "launch ", "start ", "run ", "execute "]
+    for prefix in open_prefixes:
+        if msg.startswith(prefix):
+            rest = raw[len(prefix):].strip().rstrip(".")
+            rest_lower = rest.lower()
+            matched_sep = None
+            for sep in _COMPOUND_APP_SEPS:
+                if sep in rest_lower:
+                    matched_sep = sep
+                    break
+            if not matched_sep:
+                return None
+
+            is_type = "type" in matched_sep
+            idx = rest_lower.index(matched_sep)
+            app_name = rest[:idx].strip()
+            for article in ["a ", "an ", "the "]:
+                if app_name.lower().startswith(article):
+                    app_name = app_name[len(article):].strip()
+
+            prompt = rest[idx + len(matched_sep):].strip()
+            if not prompt:
+                return None
+
+            if is_type:
+                content = prompt
+            else:
+                content, gen_err = generate_editor_content(prompt)
+                if gen_err or not content:
+                    ok, _ = launch_app(app_name)
+                    return {
+                        "reply": gen_err or f"I opened {app_name}, but couldn't generate the content, {OWNER_NAME}.",
+                        "type": "error",
+                        "success": False,
+                    }
+
+            ok, reply = launch_app(app_name)
+            if ok:
+                _deliver_text_to_app(app_name, content)
+                action_word = "typing" if is_type else "writing"
+                return {
+                    "reply": f"Opening {app_name} and {action_word} that for you, {OWNER_NAME}.",
+                    "type": "app",
+                    "success": True,
+                }
+            return {"reply": reply, "type": "app", "success": False}
+    return None
+
+
 # ── Command Parser ─────────────────────────────────────────────────────────────
 def parse_command(message: str) -> dict:
-    raw = message.strip()
-    msg = raw.lower()
-    
-    # Strip common conversational fluff so strict triggers work reliably
-    fluff = ["nexora ai ", "nexora ", "jarvis ", "please ", "can you ", "could you ", "will you ", "i want to ", "i want you to ", "hey nexora ", "hey jarvis ", "ok nexora ", "ok jarvis "]
-    # We do multiple passes in case they say "jarvis please can you..."
-    for _ in range(3):
-        for f in fluff:
-            if msg.startswith(f):
-                msg = msg[len(f):].strip()
-                # We also strip `raw` to keep casing intact, but matching the same length
-                # Since f is lowercased, we just strip the same number of characters from raw.
-                # Actually it's safer to just re-extract raw based on the new msg length from the right
-                if len(msg) > 0:
-                    raw = raw[-len(msg):]
-                else:
-                    raw = ""
+    raw, msg = _strip_leading_fluff(message)
 
     now = datetime.now()
 
+    # Handle compound commands ("open notepad and write ...") before generic keyword traps
+    compound_result = _handle_compound_app_command(raw, msg)
+    if compound_result is not None:
+        return compound_result
+
     # ── Greetings ──
     greetings = ["hello", "hi", "hey", "hey nexora", "hello nexora", "hi nexora", "hey jarvis", "hello jarvis", "hi jarvis", "good morning", "good evening", "good afternoon", "good night", "wake up"]
-    if any(msg.startswith(g) for g in greetings):
+    if any(msg == g or msg.startswith(g + " ") or msg.startswith(g + ",") for g in greetings):
         hour = now.hour
         if 5 <= hour < 12:
             period = "Good morning"
@@ -635,56 +829,9 @@ def parse_command(message: str) -> dict:
     for prefix in open_prefixes:
         if msg.startswith(prefix):
             rest = raw[len(prefix):].strip().rstrip(".")
-            
-            # Check for compound command: "open notepad and write a story" or "open a notepad write an story"
-            matched_sep = None
-            for sep in [" and type ", " type ", " and write ", " write "]:
-                if sep in rest.lower():
-                    matched_sep = sep
-                    break
-            
-            if matched_sep:
-                is_type = "type" in matched_sep
-                parts = rest.lower().split(matched_sep, 1)
-                
-                # Filter out articles from app_name like "a notepad" -> "notepad"
-                app_name = parts[0].strip()
-                if app_name.lower().startswith("a "):
-                    app_name = app_name[2:].strip()
-                elif app_name.lower().startswith("an "):
-                    app_name = app_name[3:].strip()
-                    
-                prompt = parts[1].strip()
-                
-                # 1. Determine content
-                if is_type:
-                    # Direct dictation
-                    story_content = prompt
-                else:
-                    # Generate content via Gemini
-                    story_content = ask_gemini(f"Write {prompt}. Output plain text only without any markdown.")
-                
-                # 2. Launch the app
-                ok, reply = launch_app(app_name)
-                if ok:
-                    import threading
-                    import time
-                    import pyautogui
-                    
-                    def type_content(text):
-                        # Give the application time to open and gain focus
-                        time.sleep(3)
-                        try:
-                            pyautogui.write(text, interval=0.02)
-                        except Exception as e:
-                            print(f"Error while typing: {e}")
-                            
-                    threading.Thread(target=type_content, args=(story_content,), daemon=True).start()
-                    action_word = "typing" if is_type else "writing"
-                    return {"reply": f"Opening {app_name} and {action_word} that for you, {OWNER_NAME}.", "type": "app", "success": True}
-                else:
-                    return {"reply": reply, "type": "app", "success": False}
-                    
+            compound = _handle_compound_app_command(raw, msg)
+            if compound is not None:
+                return compound
             app_name = rest
             ok, reply = launch_app(app_name)
             return {"reply": reply, "type": "app", "success": ok}
@@ -694,16 +841,7 @@ def parse_command(message: str) -> dict:
     for t in type_triggers:
         if msg.startswith(t):
             rest = raw[len(t):].strip()
-            import threading
-            import time
-            import pyautogui
-            def type_content(text):
-                time.sleep(3)
-                try:
-                    pyautogui.write(text, interval=0.02)
-                except Exception as e:
-                    print(f"Error while typing: {e}")
-            threading.Thread(target=type_content, args=(rest,), daemon=True).start()
+            _deliver_text_to_app("active", rest, delay_seconds=3.0)
             return {"reply": f"Typing in 3 seconds. Click where you want me to type, {OWNER_NAME}.", "type": "typing", "success": True}
 
     # ── Open file ──
@@ -769,18 +907,10 @@ def parse_command(message: str) -> dict:
                         return {"reply": f"I couldn't create that file. {result['error']}, {OWNER_NAME}.", "type": "file"}
                     return {"reply": f"Done, {OWNER_NAME}. File '{filename}' created on your Desktop.", "type": "file", "path": result["path"]}
                 else:
-                    # If they just said "write [text]" without 'to' or 'with', type it!
-                    import threading
-                    import time
-                    import pyautogui
-                    def type_content(text):
-                        time.sleep(3)
-                        try:
-                            pyautogui.write(text, interval=0.02)
-                        except Exception as e:
-                            print(f"Error while typing: {e}")
-                    threading.Thread(target=type_content, args=(rest,), daemon=True).start()
-                    return {"reply": f"Typing in 3 seconds. Click where you want me to type, {OWNER_NAME}.", "type": "typing", "success": True}
+                    # If they just said "write [text]" without 'to' or 'with', generate or type it!
+                    generated, _ = generate_editor_content(rest) if any(w in rest.lower() for w in ["program", "code", "essay", "story", "poem", "letter"]) else (rest, None)
+                    _deliver_text_to_app("active", generated or rest, delay_seconds=3.0)
+                    return {"reply": f"Writing in 3 seconds. Click where you want me to write, {OWNER_NAME}.", "type": "typing", "success": True}
 
     # ── Email ──
     import re
@@ -910,28 +1040,49 @@ def parse_command(message: str) -> dict:
     # ── Fallback to Gemini ──
     return None  # Signal to use Gemini
 
-# ── Gemini AI ──────────────────────────────────────────────────────────────────
-_gemini_models = {}
+# ── Gemini AI (REST Client — fast, non-blocking, avoids gRPC hangs) ──────────
 
-def get_gemini_model(model_name: str = "gemini-flash-latest"):
-    global _gemini_models
-    if model_name not in _gemini_models and GEMINI_API_KEY:
+def _call_gemini_rest(
+    prompt: str,
+    system_instruction: str | None = None,
+    timeout: int = 12,
+) -> str | None:
+    """Call Gemini Generative Language REST API cleanly with bounded timeout."""
+    api_key = os.getenv("GEMINI_API_KEY", GEMINI_API_KEY)
+    if not api_key:
+        return None
+
+    payload: dict = {
+        "contents": [{"parts": [{"text": prompt}]}]
+    }
+    if system_instruction:
+        payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+
+    encoded_body = json.dumps(payload).encode("utf-8")
+    candidate_models = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"]
+
+    for model_name in candidate_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=encoded_body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
         try:
-            import google.generativeai as genai
-            genai.configure(api_key=GEMINI_API_KEY)
-            _gemini_models[model_name] = genai.GenerativeModel(
-                model_name=model_name,
-                system_instruction=(
-                    f"You are NEXORA AI, an advanced AI assistant. "
-                    f"Address the user as '{OWNER_NAME}'. Keep responses concise, 1-3 sentences. "
-                    f"Speak in a professional, slightly formal but warm tone. "
-                    f"Be helpful, intelligent, and occasionally witty. "
-                    f"Never use markdown formatting — respond in plain spoken text only."
-                )
-            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            candidates = body.get("candidates") or []
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                text_parts = [p.get("text", "") for p in parts if p.get("text")]
+                if text_parts:
+                    return "\n".join(text_parts).strip()
         except Exception:
-            pass
-    return _gemini_models.get(model_name)
+            continue
+
+    return None
+
 
 def ask_gemini(message: str) -> str:
     memory_summary = ""
@@ -941,23 +1092,17 @@ def ask_gemini(message: str) -> str:
         pass
 
     prompt = f"User Memory Context:\n{memory_summary}\n\nUser Question:\n{message}"
-    
-    # Try models in order: gemini-flash-latest, gemini-2.5-flash-lite
-    candidate_models = ["gemini-flash-latest", "gemini-2.5-flash-lite"]
-    last_err = None
-    for m_name in candidate_models:
-        try:
-            m = get_gemini_model(m_name)
-            if m:
-                response = m.generate_content(prompt)
-                if response and response.text:
-                    return response.text
-        except Exception as e:
-            last_err = e
-            continue
+    chat_instruction = (
+        f"You are NEXORA AI, an advanced AI assistant. "
+        f"Address the user as '{OWNER_NAME}'. Keep responses concise, 1-3 sentences. "
+        f"Speak in a professional, slightly formal but warm tone. "
+        f"Be helpful, intelligent, and occasionally witty. "
+        f"Never use markdown formatting — respond in plain spoken text only."
+    )
 
-    if last_err:
-        return f"I encountered an issue processing that request, {OWNER_NAME}. Error: {str(last_err)[:80]}"
+    reply = _call_gemini_rest(prompt, system_instruction=chat_instruction, timeout=12)
+    if reply:
+        return reply
 
     return (
         f"I'm currently operating in local offline mode, {OWNER_NAME}. "
