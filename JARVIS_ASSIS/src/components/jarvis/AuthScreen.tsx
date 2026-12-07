@@ -5,11 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import {
-<<<<<<< HEAD
-=======
   AuthApiError,
-  enrollVoice,
->>>>>>> f67c1e47724597800d17bf9d0774677d5c8a3e8d
   fetchAuthStatus,
   loginWithTimePassword,
   type LoginResponse,
@@ -214,17 +210,22 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       setTimeout(() => onAuthenticated(result), 1800);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Authentication failed.";
-      if (msg.includes("LOCKDOWN") || msg.includes("INTRUDER")) {
+      const apiError = e instanceof AuthApiError ? e : null;
+      if (apiError?.code === "INTRUDER_LOCKDOWN" || msg.includes("LOCKDOWN") || msg.includes("INTRUDER")) {
+        setFailed(MAX_ATTEMPTS);
         setPhase("locked");
       } else {
-        setFailed((prev) => prev + 1);
+        const attemptsUsed = apiError?.remainingAttempts === undefined
+          ? Math.min(MAX_ATTEMPTS, failedAttempts + 1)
+          : Math.min(MAX_ATTEMPTS, Math.max(0, MAX_ATTEMPTS - apiError.remainingAttempts));
+        setFailed(attemptsUsed);
         setError("⚠ INCORRECT PASSWORD. ALERT DISPATCHED.");
         setTimePassword("");
       }
     } finally {
       setLoading(false);
     }
-  }, [loading, timePassword, onAuthenticated]);
+  }, [loading, timePassword, failedAttempts, onAuthenticated]);
 
   // ── Keyboard support ────────────────────────────────────────────────────
   useEffect(() => {
@@ -242,110 +243,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     return () => window.removeEventListener("keydown", handler);
   }, [loading, phase, addTimePasswordDigit, backspaceTimePassword, handleLoginTimePassword]);
 
-<<<<<<< HEAD
   // ── Render ──────────────────────────────────────────────────────────────
-=======
-  // ── Setup Flow ──────────────────────────────────────────────────────────
-  const handleSetupPinSubmit = async () => {
-    setError(null);
-    if (setupStep === 1) {
-      if (pin.length < 4) { setError("PIN must be at least 4 digits."); return; }
-      setSetupStep(2);
-      return;
-    }
-    // Confirm step
-    if (confirmPin !== pin) { setError("PINs do not match. Try again."); setPin(""); setConfirmPin(""); setSetupStep(1); return; }
-    setLoading(true);
-    try {
-      await runSetup(pin);
-      setInfo("Hardware fingerprint captured. Now enrolling voice...");
-      setPhase("setup_voice");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Setup failed.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVoiceEnroll = async () => {
-    setError(null);
-    setVoiceActive(true);
-    setInfo("Recording for 4 seconds — speak your passphrase now...");
-    setLoading(true);
-    try {
-      await enrollVoice();
-      setVoiceActive(false);
-      setInfo("Voice enrolled! Setup complete.");
-      setTimeout(() => setPhase("login_pin"), 1800);
-    } catch (e) {
-      setVoiceActive(false);
-      setError(e instanceof Error ? e.message : "Voice enrollment failed.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ── Login Flow ──────────────────────────────────────────────────────────
-  const handleLoginPin = async () => {
-    setError(null);
-    if (pin.length < 4) { setError("Enter your PIN."); return; }
-    setLoading(true);
-    // The backend verifies the PIN and voice together after voice capture.
-    setInfo("PIN captured for verification. Continue with the voice check when ready.");
-    setPhase("login_voice");
-    setLoading(false);
-  };
-
-  const handleLoginVoice = async () => {
-    setError(null);
-    setVoiceActive(true);
-    setInfo("Recording voice for 4 seconds — speak your passphrase...");
-    setLoading(true);
-    try {
-      const result = await login(pin);
-      setVoiceActive(false);
-      setSimilarity(result.voice_similarity);
-      setPhase("success");
-      setTimeout(() => onAuthenticated(result), 2200);
-    } catch (e) {
-      setVoiceActive(false);
-      const msg = e instanceof Error ? e.message : "Login failed.";
-      const apiError = e instanceof AuthApiError ? e : null;
-      if (apiError?.code === "INTRUDER_LOCKDOWN" || msg.includes("LOCKDOWN") || msg.includes("INTRUDER")) {
-        setFailed(MAX_ATTEMPTS);
-        setPhase("locked");
-      } else {
-        if (apiError?.code === "PIN_INVALID") {
-          const attemptsUsed = apiError.remainingAttempts === undefined
-            ? Math.min(MAX_ATTEMPTS, failedAttempts + 1)
-            : Math.min(MAX_ATTEMPTS, Math.max(0, MAX_ATTEMPTS - apiError.remainingAttempts));
-          setFailed(attemptsUsed);
-          setError("Incorrect PIN. Check the saved PIN before trying again.");
-        } else if (apiError?.code === "VOICE_MISMATCH") {
-          const remainingAttempts = apiError.remainingAttempts ?? MAX_ATTEMPTS;
-          setFailed(Math.min(MAX_ATTEMPTS, Math.max(0, MAX_ATTEMPTS - remainingAttempts)));
-          setError("PIN verified, but voice verification did not match. Check microphone access and repeat the enrolled passphrase. This did not use a PIN attempt.");
-        } else {
-          setError(msg);
-        }
-        setPin("");
-        setPhase("login_pin");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ── Unified submit dispatcher ────────────────────────────────────────────
-  const handleSubmit = () => {
-    if (loading) return;
-    if (phase === "setup_pin") handleSetupPinSubmit();
-    if (phase === "login_pin") handleLoginPin();
-    if (phase === "login_voice") handleLoginVoice();
-  };
-
-  // ── Render ───────────────────────────────────────────────────────────────
->>>>>>> f67c1e47724597800d17bf9d0774677d5c8a3e8d
   return (
     <div
       id="auth-screen"
